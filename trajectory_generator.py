@@ -15,3 +15,73 @@ beyond general scientific libraries such as numpy, math, or scipy. If you decide
 to use additional packages, you must clearly explain the reason in your report.
 """
 
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.interpolate import CubicSpline
+import math
+
+class TrajectoryGenerator:
+
+    def __init__(self, avg_speed=1.0):
+
+        self.avg_speed = avg_speed
+        self.trajectory_func = None
+        self.times = None  
+
+    def generate_trajectory(self, path, dt=0.1):
+
+        path = np.array(path)
+
+        diffs = np.diff(path, axis=0)
+        distances = np.linalg.norm(diffs, axis=1)
+
+        segment_times = distances / self.avg_speed
+        
+        self.times = np.hstack(([0], np.cumsum(segment_times)))
+        total_time = self.times[-1]
+
+        self.cs_x = CubicSpline(self.times, path[:, 0], bc_type='clamped')
+        self.cs_y = CubicSpline(self.times, path[:, 1], bc_type='clamped')
+        self.cs_z = CubicSpline(self.times, path[:, 2], bc_type='clamped')
+
+        time_seq = np.arange(0, total_time, dt)
+        if time_seq[-1] < total_time:
+            time_seq = np.append(time_seq, total_time)
+
+        traj_x = self.cs_x(time_seq)
+        traj_y = self.cs_y(time_seq)
+        traj_z = self.cs_z(time_seq)
+
+        trajectory_points = np.vstack((traj_x, traj_y, traj_z)).T
+
+        return time_seq, trajectory_points
+
+    def visualize(self, path, time_seq, trajectory_points):
+        path = np.array(path)
+        fig, axs = plt.subplots(3, 1, figsize=(10, 12), sharex=True)
+
+        fig.suptitle('Trajectory Generation Results (x, y, z vs time)', fontsize=16)
+
+        axs[0].plot(time_seq, trajectory_points[:, 0], 'r-', label='Smooth Trajectory x(t)')
+        axs[0].scatter(self.times, path[:, 0], color='lightcoral', marker='o', label='Path Points')
+        axs[0].set_ylabel('Position X (m)', fontsize=12)
+        axs[0].grid(True)
+        axs[0].legend()
+
+        axs[1].plot(time_seq, trajectory_points[:, 1], 'g-', label='Smooth Trajectory y(t)')
+        axs[1].scatter(self.times, path[:, 1], color='lightgreen', marker='o', label='Path Points')
+        axs[1].set_ylabel('Position Y (m)', fontsize=12)
+        axs[1].grid(True)
+        axs[1].legend()
+
+        axs[2].plot(time_seq, trajectory_points[:, 2], 'b-', label='Smooth Trajectory z(t)')
+        axs[2].scatter(self.times, path[:, 2], color='lightblue', marker='o', label='Path Points')
+        axs[2].set_ylabel('Position Z (m)', fontsize=12)
+        axs[2].set_xlabel('Time (s)', fontsize=12)
+        axs[2].grid(True)
+        axs[2].legend()
+
+        plt.tight_layout()
+        plt.subplots_adjust(top=0.93)
+        plt.show()
+        # plt.savefig('trajectory_generation.png')
