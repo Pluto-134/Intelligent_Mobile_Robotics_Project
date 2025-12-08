@@ -1,8 +1,8 @@
 from flight_environment import FlightEnvironment
 import numpy as np
-import matplotlib.pyplot as plt
-from queue import PriorityQueue
-from scipy.interpolate import CubicSpline
+import sys
+from path_planner import AStarPathPlanner
+from trajectory_generator import TrajectoryGenerator
 
 
 env = FlightEnvironment(50)
@@ -20,51 +20,13 @@ goal = (18,18,3)
 
 # path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]
 
-def A_star(start, goal, env):
-    start = tuple(map(int, start))
-    goal = tuple(map(int, goal))
-    
-    open_set = PriorityQueue()
-    open_set.put((0, start))
-    
-    came_from = {}
-    
-    g_score = {start: 0}
-    f_score = {start: np.linalg.norm(np.array(start) - np.array(goal))}
-    
-    directions = [(1,0,0), (-1,0,0), (0,1,0), (0,-1,0), (0,0,1), (0,0,-1),
-                  (1,1,0), (1,-1,0), (-1,1,0), (-1,-1,0),
-                  (1,0,1), (1,0,-1), (-1,0,1), (-1,0,-1),
-                  (0,1,1), (0,1,-1), (0,-1,1), (0,-1,-1)]
-    
-    while not open_set.empty():
-        current = open_set.get()[1]
-        
-        if current == goal:
-            path = []
-            while current in came_from:
-                path.append(current)
-                current = came_from[current]
-            path.append(start)
-            return np.array(path[::-1])
-        
-        for d in directions:
-            neighbor = (current[0] + d[0], current[1] + d[1], current[2] + d[2])
-            
-            if env.is_outside(neighbor) or env.is_collide(neighbor):
-                continue
-            
-            tentative_g_score = g_score[current] + np.linalg.norm(np.array(d))
-            
-            if neighbor not in g_score or tentative_g_score < g_score[neighbor]:
-                came_from[neighbor] = current
-                g_score[neighbor] = tentative_g_score
-                f_score[neighbor] = tentative_g_score + np.linalg.norm(np.array(neighbor) - np.array(goal))
-                open_set.put((f_score[neighbor], neighbor))
-    
-    return None
+planner = AStarPathPlanner(env)
+path = planner.plan(start, goal)
 
-path = A_star(start, goal, env)
+if path is None:
+    env.plot_cylinders(None)
+    sys.exit(1)
+
 
 # --------------------------------------------------------------------------------------------------- #
 
@@ -85,47 +47,12 @@ env.plot_cylinders(path)
 #   points on the same figure to clearly show how the continuous trajectory
 #   follows these path points.
 
-def trajectory_planning(path):
-    path = np.array(path)
-    t = np.linspace(0, len(path)-1, len(path))
+traj_gen = TrajectoryGenerator(avg_speed=2.0)
+try:
+    time_seq, traj_points = traj_gen.generate_trajectory(path, dt=0.05)
+except Exception as e:
+    sys.exit(1)
 
-    cs_x = CubicSpline(t, path[:, 0])
-    cs_y = CubicSpline(t, path[:, 1])
-    cs_z = CubicSpline(t, path[:, 2])
-
-    t_fine = np.linspace(0, len(path)-1, 100)
-    traj_x = cs_x(t_fine)
-    traj_y = cs_y(t_fine)
-    traj_z = cs_z(t_fine)
-
-    plt.figure(figsize=(12, 8))
-
-    plt.subplot(3, 1, 1)
-    plt.plot(t_fine, traj_x, label='Trajectory X')
-    plt.scatter(t, path[:, 0], color='skyblue', label='Path Points X')
-    plt.xlabel('Time (s)')
-    plt.ylabel('X')
-    plt.legend()
-
-    plt.subplot(3, 1, 2)
-    plt.plot(t_fine, traj_y, label='Trajectory Y')
-    plt.scatter(t, path[:, 1], color='skyblue', label='Path Points Y')
-    plt.xlabel('Time (s)')
-    plt.ylabel('Y')
-    plt.legend()
-
-    plt.subplot(3, 1, 3)
-    plt.plot(t_fine, traj_z, label='Trajectory Z')
-    plt.scatter(t, path[:, 2], color='skyblue', label='Path Points Z')
-    plt.xlabel('Time (s)')
-    plt.ylabel('Z')
-    plt.legend()
-
-    plt.tight_layout()
-    plt.show()
-    plt.savefig('trajectory_plot.png')
-    
-trajectory_planning(path)
 
 
 # --------------------------------------------------------------------------------------------------- #
