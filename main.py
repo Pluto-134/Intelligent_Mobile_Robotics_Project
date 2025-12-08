@@ -47,12 +47,9 @@ env.plot_cylinders(path)
 #   points on the same figure to clearly show how the continuous trajectory
 #   follows these path points.
 
-traj_gen = TrajectoryGenerator(avg_speed=2.0)
-try:
-    time_seq, traj_points = traj_gen.generate_trajectory(path, dt=0.05)
-except Exception as e:
-    sys.exit(1)
-
+traj_gen = TrajectoryGenerator(avg_speed=1.5)
+time_seq, traj_points = traj_gen.generate_trajectory(path, dt=0.05)
+traj_gen.visualize(path, time_seq, traj_points)
 
 
 # --------------------------------------------------------------------------------------------------- #
