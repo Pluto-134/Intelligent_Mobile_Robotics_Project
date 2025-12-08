@@ -1,8 +1,5 @@
 from flight_environment import FlightEnvironment
 import numpy as np
-import sys
-from path_planner import AStarPathPlanner
-from trajectory_generator import TrajectoryGenerator
 
 
 env = FlightEnvironment(50)
@@ -18,14 +15,7 @@ goal = (18,18,3)
 #   - column 3 contains the z-coordinates of all path points
 # This `path` array will be provided to the `env` object for visualization.
 
-# path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]
-
-planner = AStarPathPlanner(env)
-path = planner.plan(start, goal)
-
-if path is None:
-    env.plot_cylinders(None)
-    sys.exit(1)
+path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]]
 
 
 # --------------------------------------------------------------------------------------------------- #
@@ -47,9 +37,7 @@ env.plot_cylinders(path)
 #   points on the same figure to clearly show how the continuous trajectory
 #   follows these path points.
 
-traj_gen = TrajectoryGenerator(avg_speed=1.5)
-time_seq, traj_points = traj_gen.generate_trajectory(path, dt=0.05)
-traj_gen.visualize(path, time_seq, traj_points)
+
 
 
 # --------------------------------------------------------------------------------------------------- #
