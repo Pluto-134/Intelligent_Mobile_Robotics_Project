@@ -20,51 +20,7 @@ goal = (18,18,3)
 
 # path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]
 
-def A_star(start, goal, env):
-    start = tuple(map(int, start))
-    goal = tuple(map(int, goal))
-    
-    open_set = PriorityQueue()
-    open_set.put((0, start))
-    
-    came_from = {}
-    
-    g_score = {start: 0}
-    f_score = {start: np.linalg.norm(np.array(start) - np.array(goal))}
-    
-    directions = [(1,0,0), (-1,0,0), (0,1,0), (0,-1,0), (0,0,1), (0,0,-1),
-                  (1,1,0), (1,-1,0), (-1,1,0), (-1,-1,0),
-                  (1,0,1), (1,0,-1), (-1,0,1), (-1,0,-1),
-                  (0,1,1), (0,1,-1), (0,-1,1), (0,-1,-1)]
-    
-    while not open_set.empty():
-        current = open_set.get()[1]
-        
-        if current == goal:
-            path = []
-            while current in came_from:
-                path.append(current)
-                current = came_from[current]
-            path.append(start)
-            return np.array(path[::-1])
-        
-        for d in directions:
-            neighbor = (current[0] + d[0], current[1] + d[1], current[2] + d[2])
-            
-            if env.is_outside(neighbor) or env.is_collide(neighbor):
-                continue
-            
-            tentative_g_score = g_score[current] + np.linalg.norm(np.array(d))
-            
-            if neighbor not in g_score or tentative_g_score < g_score[neighbor]:
-                came_from[neighbor] = current
-                g_score[neighbor] = tentative_g_score
-                f_score[neighbor] = tentative_g_score + np.linalg.norm(np.array(neighbor) - np.array(goal))
-                open_set.put((f_score[neighbor], neighbor))
-    
-    return None
 
-path = A_star(start, goal, env)
 
 # --------------------------------------------------------------------------------------------------- #
 
