@@ -1,8 +1,9 @@
 from flight_environment import FlightEnvironment
 import numpy as np
-import matplotlib.pyplot as plt
-from queue import PriorityQueue
-from scipy.interpolate import CubicSpline
+from path_planner import RRTPathPlanner
+from trajectory_generator import TrajectoryGenerator
+import sys
+from matplotlib import pyplot as plt
 
 
 env = FlightEnvironment(50)
@@ -20,6 +21,12 @@ goal = (18,18,3)
 
 # path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]
 
+planner = RRTPathPlanner(env, step_size=0.8, goal_sample_rate=0.1, max_iter=5000)
+found_path = planner.plan(start, goal)
+if found_path is None:
+    print("No path found!")
+    sys.exit(1)
+path = np.array(found_path)
 
 
 # --------------------------------------------------------------------------------------------------- #
@@ -41,47 +48,9 @@ env.plot_cylinders(path)
 #   points on the same figure to clearly show how the continuous trajectory
 #   follows these path points.
 
-def trajectory_planning(path):
-    path = np.array(path)
-    t = np.linspace(0, len(path)-1, len(path))
-
-    cs_x = CubicSpline(t, path[:, 0])
-    cs_y = CubicSpline(t, path[:, 1])
-    cs_z = CubicSpline(t, path[:, 2])
-
-    t_fine = np.linspace(0, len(path)-1, 100)
-    traj_x = cs_x(t_fine)
-    traj_y = cs_y(t_fine)
-    traj_z = cs_z(t_fine)
-
-    plt.figure(figsize=(12, 8))
-
-    plt.subplot(3, 1, 1)
-    plt.plot(t_fine, traj_x, label='Trajectory X')
-    plt.scatter(t, path[:, 0], color='skyblue', label='Path Points X')
-    plt.xlabel('Time (s)')
-    plt.ylabel('X')
-    plt.legend()
-
-    plt.subplot(3, 1, 2)
-    plt.plot(t_fine, traj_y, label='Trajectory Y')
-    plt.scatter(t, path[:, 1], color='skyblue', label='Path Points Y')
-    plt.xlabel('Time (s)')
-    plt.ylabel('Y')
-    plt.legend()
-
-    plt.subplot(3, 1, 3)
-    plt.plot(t_fine, traj_z, label='Trajectory Z')
-    plt.scatter(t, path[:, 2], color='skyblue', label='Path Points Z')
-    plt.xlabel('Time (s)')
-    plt.ylabel('Z')
-    plt.legend()
-
-    plt.tight_layout()
-    plt.show()
-    plt.savefig('trajectory_plot.png')
-    
-trajectory_planning(path)
+traj_gen = TrajectoryGenerator(avg_speed=1.5)
+time_seq, traj_points = traj_gen.generate_trajectory(path, dt=0.05)
+traj_gen.visualize(path, time_seq, traj_points)
 
 
 # --------------------------------------------------------------------------------------------------- #
