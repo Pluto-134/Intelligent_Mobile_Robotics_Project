@@ -83,5 +83,5 @@ class TrajectoryGenerator:
 
         plt.tight_layout()
         plt.subplots_adjust(top=0.93)
+        plt.savefig('trajectory_generation.png')
         plt.show()
-        # plt.savefig('trajectory_generation.png')
