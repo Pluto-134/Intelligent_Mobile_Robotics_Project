@@ -104,8 +104,10 @@ class FlightEnvironment:
             for cx, cy, h, r in cylinders:
                 if not (0 <= pz <= h):
                     continue 
-                dist_xy = np.sqrt((px - cx)**2 + (py - cy)**2)
-                if dist_xy <= (r + epsilon):
+                # Optimization: compare squared distances to avoid sqrt
+                dist_sq_xy = (px - cx)**2 + (py - cy)**2
+                min_dist_sq = (r + epsilon)**2
+                if dist_sq_xy <= min_dist_sq:
                     return True   
             
             return False

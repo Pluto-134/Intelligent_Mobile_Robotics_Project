@@ -38,6 +38,24 @@ class TrajectoryGenerator:
         segment_times = distances / self.avg_speed
         
         self.times = np.hstack(([0], np.cumsum(segment_times)))
+
+        # Fix: Ensure times are strictly increasing by adding a small epsilon to duplicates or removing duplicate points
+        # If segment_times has 0 (duplicate points), we need to handle it.
+        # Simple fix: filter out points that are too close to the previous point
+        
+        # Recalculate based on filtered path if necessary, but easier to just patch times if diff is 0
+        valid_indices = [0]
+        for i in range(1, len(self.times)):
+            if self.times[i] > self.times[valid_indices[-1]] + 1e-6:
+                valid_indices.append(i)
+        
+        if len(valid_indices) < 2:
+            print("Path too short for trajectory generation")
+            return np.array([]), np.array([])
+            
+        self.times = self.times[valid_indices]
+        path = path[valid_indices]
+        self.filtered_path = path # Store for visualization
         total_time = self.times[-1]
 
         self.cs_x = CubicSpline(self.times, path[:, 0], bc_type='clamped')
@@ -57,7 +75,12 @@ class TrajectoryGenerator:
         return time_seq, trajectory_points
 
     def visualize(self, path, time_seq, trajectory_points):
-        path = np.array(path)
+        # Use filtered path if available to matches self.times length
+        if hasattr(self, 'filtered_path'):
+            path = self.filtered_path
+        else:
+            path = np.array(path)
+            
         fig, axs = plt.subplots(3, 1, figsize=(10, 12), sharex=True)
 
         fig.suptitle('Trajectory Generation Results (x, y, z vs time)', fontsize=16)

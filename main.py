@@ -1,6 +1,7 @@
 from flight_environment import FlightEnvironment
 import numpy as np
-from path_planner import RRTPathPlanner
+# from path_planner import RRTPathPlanner
+from path_planner import RRTPathPlanner, RRTConnectPlanner
 from trajectory_generator import TrajectoryGenerator
 import sys
 from matplotlib import pyplot as plt
@@ -21,7 +22,10 @@ goal = (18,18,3)
 
 # path = [[0,0,0],[1,1,1],[2,2,2],[3,3,3]
 
-planner = RRTPathPlanner(env, step_size=0.8, goal_sample_rate=0.1, max_iter=5000)
+# Using RRT-Connect for faster performance
+planner = RRTConnectPlanner(env, step_size=0.8, goal_sample_rate=0.05, max_iter=2000)
+# To use RRT*, uncomment below:
+# planner = RRTPathPlanner(env, step_size=0.8, goal_sample_rate=0.1, max_iter=5000, search_radius=3.0)
 found_path = planner.plan(start, goal)
 if found_path is None:
     print("No path found!")
